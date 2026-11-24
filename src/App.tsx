@@ -1,38 +1,35 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 
 type Page = "home" | "projects" | "water" | "artifact" | "about" | "contact";
 
 const PAINTINGS = "/assets/paintings";
+const SLIDESHOW = "/assets/Slideshow";
 const ICONS = "/assets/icons";
 
 const heroImages = [
   {
-    image: "bird12.png",
-    alt: "Emerald Canopy watercolor painting",
+    image: "bird_sls.jpg",
+    alt: "Avian study watercolor painting",
   },
   {
     image: "jar.png",
     alt: "Verdant Echoes botanical painting",
   },
   {
-    image: "bird1.jpeg",
-    alt: "Songbird at Dawn watercolor painting",
+    image: "bird2_sls.jpg",
+    alt: "Songbird perched watercolor painting",
   },
   {
     image: "jar2.png",
     alt: "Golden Solitude sunset landscape",
   },
   {
-    image: "bird7.jpeg",
-    alt: "Morning Meadowlark watercolor painting",
+    image: "bird3_sls.jpg",
+    alt: "Wild bird in nature study",
   },
   {
-    image: "bird13.png",
-    alt: "Misty Horizon watercolor landscape",
-  },
-  {
-    image: "fish.png",
-    alt: "Midnight Reverie deep night study",
+    image: "bird4_sls.jpg",
+    alt: "European robin in sunlight study",
   },
 ];
 
@@ -46,24 +43,14 @@ export interface ArtItem {
   orientation?: "portrait" | "landscape";
 }
 
-const originalArt = [
+const birdArt = [
   "bird1.jpeg",
   "bird2.jpeg",
-  "bird3.jpeg",
-  "bird4.jpeg",
-  "bird5.jpeg",
-  "bird6.jpeg",
   "bird7.jpeg",
-  "bird8.jpeg",
   "bird9.jpeg",
   "bird10.jpeg",
-  "bird11.jpeg",
   "bird12.png",
   "bird13.png",
-  "bird15.png",
-  "fish.png",
-  "jar.png",
-  "jar2.png",
 ];
 
 const artifactArt = ["acf2b.png", "52cdb.png", "ff8d1.png", "38b5a.png", "190eb.png", "acf2b.png"];
@@ -326,18 +313,55 @@ function usePage() {
       : "home";
   };
   const [page, setPage] = useState<Page>(getPage);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
+  const isNavigatingRef = useRef(false);
 
+  // Initial load transition matching CodePen startTransition()
   useEffect(() => {
-    const update = () => setPage(getPage());
-    window.addEventListener("hashchange", update);
-    return () => window.removeEventListener("hashchange", update);
+    const timer = setTimeout(() => {
+      setIsHidden(true);
+    }, 150);
+    return () => clearTimeout(timer);
   }, []);
 
+  // Handle browser back/forward buttons
+  useEffect(() => {
+    const onHashChange = () => {
+      const newPage = getPage();
+      if (!isNavigatingRef.current && newPage !== page) {
+        navigate(newPage);
+      }
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [page]);
+
   const navigate = (next: Page) => {
-    window.location.hash = next;
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (isNavigatingRef.current) return;
+    if (next === page && window.location.hash.slice(1) === next) return;
+
+    isNavigatingRef.current = true;
+    setIsTransitioning(true);
+    setIsHidden(false); // curtain slides in (100% -> 0%)
+
+    setTimeout(() => {
+      setPage(next);
+      window.location.hash = next;
+      window.scrollTo(0, 0);
+
+      setTimeout(() => {
+        setIsHidden(true); // curtain slides out (0% -> 100%)
+
+        setTimeout(() => {
+          setIsTransitioning(false);
+          isNavigatingRef.current = false;
+        }, 750);
+      }, 50);
+    }, 750);
   };
-  return { page, navigate };
+
+  return { page, navigate, isTransitioning, isHidden };
 }
 
 function Header({
@@ -470,7 +494,7 @@ function HeroSlider({ images }: { images: { image: string; alt: string }[] }) {
             key={item.image}
             aria-hidden={index !== current}
           >
-            <img src={`${PAINTINGS}/${item.image}`} alt={item.alt} />
+            <img src={`${SLIDESHOW}/${item.image}`} alt={item.alt} />
           </div>
         ))}
       </div>
@@ -487,10 +511,14 @@ function ArtworkStrip({
   alt: string;
   reverse?: boolean;
 }) {
+  const duration = (items.length * 32) / 6;
   const trackItems = [...items, ...items];
   return (
     <div className="art-marquee">
-      <div className={`art-marquee-track ${reverse ? "art-marquee-track--reverse" : ""}`}>
+      <div
+        className={`art-marquee-track ${reverse ? "art-marquee-track--reverse" : ""}`}
+        style={{ animationDuration: `${duration}s` }}
+      >
         {trackItems.map((image, index) => (
           <div className="mini-frame" key={`t1-${image}-${index}`}>
             <img src={`${PAINTINGS}/${image}`} alt={`${alt} ${(index % items.length) + 1}`} />
@@ -500,6 +528,7 @@ function ArtworkStrip({
       <div
         className={`art-marquee-track ${reverse ? "art-marquee-track--reverse" : ""}`}
         aria-hidden="true"
+        style={{ animationDuration: `${duration}s` }}
       >
         {trackItems.map((image, index) => (
           <div className="mini-frame" key={`t2-${image}-${index}`}>
@@ -549,12 +578,12 @@ function Home({ navigate }: { navigate: (page: Page) => void }) {
       </section>
       <main>
         <section className="showcase">
-          <h2>Original Artworks</h2>
+          <h2>Bird Artworks</h2>
           <p>
             Ideas become stronger when they’re shared. Discover the people and perspectives behind
             our practice.
           </p>
-          <ArtworkStrip items={originalArt} alt="Original artwork" />
+          <ArtworkStrip items={birdArt} alt="Bird artwork" />
           <button className="dark-pill" onClick={() => navigate("water")}>
             More Artworks
           </button>
@@ -800,11 +829,29 @@ function Contact({ navigate }: { navigate: (page: Page) => void }) {
 }
 
 export default function App() {
-  const { page, navigate } = usePage();
-  if (page === "projects") return <Projects navigate={navigate} />;
-  if (page === "water") return <Gallery navigate={navigate} kind="water" />;
-  if (page === "artifact") return <Gallery navigate={navigate} kind="artifact" />;
-  if (page === "about") return <About navigate={navigate} />;
-  if (page === "contact") return <Contact navigate={navigate} />;
-  return <Home navigate={navigate} />;
+  const { page, navigate, isTransitioning, isHidden } = usePage();
+
+  const renderPage = () => {
+    switch (page) {
+      case "projects":
+        return <Projects navigate={navigate} />;
+      case "water":
+        return <Gallery navigate={navigate} kind="water" />;
+      case "artifact":
+        return <Gallery navigate={navigate} kind="artifact" />;
+      case "about":
+        return <About navigate={navigate} />;
+      case "contact":
+        return <Contact navigate={navigate} />;
+      default:
+        return <Home navigate={navigate} />;
+    }
+  };
+
+  return (
+    <div id="page" className={isTransitioning ? "disable-hover" : ""}>
+      <div className={`loader ${isHidden ? "is-hidden" : ""}`} aria-hidden="true" />
+      {renderPage()}
+    </div>
+  );
 }

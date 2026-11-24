@@ -92,12 +92,14 @@
 }
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 body {
   min-width: 320px;
   min-height: 100dvh;
   margin: 0;
   background: #f2f1eb;
+  overflow-x: hidden;
 }
 button,
 a,
@@ -523,7 +525,7 @@ body.menu-open {
   position: relative;
   display: grid;
   grid-template-columns: 130px 1fr 130px;
-  grid-template-rows: auto auto;
+  grid-template-rows: 464px auto;
   align-items: center;
   justify-items: center;
   background: #f5f5f0;
@@ -1177,7 +1179,7 @@ footer {
     margin: 0 auto;
     display: grid;
     grid-template-columns: 44px 1fr 44px;
-    grid-template-rows: auto auto;
+    grid-template-rows: 426px auto;
     align-items: center;
     justify-items: center;
     background: #f5f5f0;
@@ -1380,4 +1382,34 @@ footer {
     margin-top: 14px;
     margin-bottom: -0.2em;
   }
+}
+
+/* Page Transition - based on https://codepen.io/alvarotrigo/pen/LYeKGVV */
+#page {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.loader {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999;
+  background-color: #1e1e1e;
+  transform: translateX(0%);
+  transition: transform 0.75s cubic-bezier(0.76, 0, 0.24, 1);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.loader.is-hidden {
+  transform: translateX(100%);
+}
+
+.disable-hover,
+.disable-hover * {
+  pointer-events: none !important;
+  cursor: wait;
 }

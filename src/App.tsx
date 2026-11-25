@@ -511,6 +511,8 @@ function ArtworkStrip({
   alt: string;
   reverse?: boolean;
 }) {
+  // Stride per item in the track: 240px frame + 40px gap = 280px.
+  // Linear speed is normalized to match artifact carousel (~105 px/s).
   const duration = (items.length * 32) / 6;
   const trackItems = [...items, ...items];
   return (
@@ -521,7 +523,16 @@ function ArtworkStrip({
       >
         {trackItems.map((image, index) => (
           <div className="mini-frame" key={`t1-${image}-${index}`}>
-            <img src={`${PAINTINGS}/${image}`} alt={`${alt} ${(index % items.length) + 1}`} />
+            <div className="mini-frame__art">
+              <img src={`${PAINTINGS}/${image}`} alt={`${alt} ${(index % items.length) + 1}`} />
+            </div>
+            <picture className="mini-frame__overlay" aria-hidden="true">
+              <source
+                media="(max-width: 600px)"
+                srcSet="/assets/frames/black_frame_mobile_190x260.png"
+              />
+              <img src="/assets/frames/black_frame_desktop_240x320.png" alt="" />
+            </picture>
           </div>
         ))}
       </div>
@@ -532,7 +543,16 @@ function ArtworkStrip({
       >
         {trackItems.map((image, index) => (
           <div className="mini-frame" key={`t2-${image}-${index}`}>
-            <img src={`${PAINTINGS}/${image}`} alt="" />
+            <div className="mini-frame__art">
+              <img src={`${PAINTINGS}/${image}`} alt="" />
+            </div>
+            <picture className="mini-frame__overlay" aria-hidden="true">
+              <source
+                media="(max-width: 600px)"
+                srcSet="/assets/frames/black_frame_mobile_190x260.png"
+              />
+              <img src="/assets/frames/black_frame_desktop_240x320.png" alt="" />
+            </picture>
           </div>
         ))}
       </div>
@@ -630,15 +650,24 @@ function Lightbox({
   index,
   setIndex,
   close,
+  navigate,
 }: {
   items: ArtItem[];
   index: number;
   setIndex: (index: number) => void;
   close: () => void;
+  navigate: (page: Page) => void;
 }) {
+  const [navMenuOpen, setNavMenuOpen] = useState(false);
   const item = items[index];
   const isLandscape = item.orientation === "landscape";
   const move = (by: number) => setIndex((index + by + items.length) % items.length);
+
+  const handleNav = (target: Page) => {
+    setNavMenuOpen(false);
+    close();
+    navigate(target);
+  };
 
   return (
     <div
@@ -650,18 +679,45 @@ function Lightbox({
         if (e.target === e.currentTarget) close();
       }}
     >
-      {/* Mobile top bar matching ExpandCard.png */}
-      <div className="lightbox-mobile-bar">
-        <div className="wordmark">
+      {/* Functional Mobile Top Navigation Bar */}
+      <div className={`lightbox-mobile-bar ${navMenuOpen ? "lightbox-mobile-bar--open" : ""}`}>
+        <button
+          className="wordmark"
+          onClick={() => handleNav("home")}
+          aria-label="Sahaspaints home"
+        >
           <b>SAHAS</b>
           <i>PAINTS</i>
-        </div>
-        <button className="lightbox-mobile-close" onClick={close} aria-label="Close dialog">
+        </button>
+        <button
+          className={`hamburger-btn ${navMenuOpen ? "open" : ""}`}
+          onClick={() => setNavMenuOpen((prev) => !prev)}
+          aria-label={navMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={navMenuOpen}
+        >
           <span />
           <span />
           <span />
         </button>
+        {navMenuOpen && (
+          <div className="mobile-menu-dropdown" role="dialog" aria-label="Navigation menu">
+            <button onClick={() => handleNav("home")}>Home</button>
+            <button onClick={() => handleNav("about")}>About</button>
+            <button onClick={() => handleNav("projects")}>Projects</button>
+            <button className="mobile-contact-pill" onClick={() => handleNav("contact")}>
+              Contact
+            </button>
+          </div>
+        )}
       </div>
+
+      {navMenuOpen && (
+        <div
+          className="mobile-menu-backdrop"
+          onClick={() => setNavMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
 
       <div className="lightbox-backdrop-space" onClick={close} aria-hidden="true" />
 
@@ -677,7 +733,26 @@ function Lightbox({
           <img src={`${ICONS}/7bb43.svg`} alt="Previous" />
         </button>
         <div className={`lightbox-art ${isLandscape ? "lightbox-art--wide" : ""}`}>
-          <img src={`${PAINTINGS}/${item.image}`} alt={item.title} />
+          <div className="lightbox-art__art">
+            <img src={`${PAINTINGS}/${item.image}`} alt={item.title} />
+          </div>
+          {isLandscape ? (
+            <picture className="lightbox-art__overlay" aria-hidden="true">
+              <source
+                media="(max-width: 600px)"
+                srcSet="/assets/frames/black_frame_mobile_landscape_260x190.png"
+              />
+              <img src="/assets/frames/black_frame_desktop_landscape_320x240.png" alt="" />
+            </picture>
+          ) : (
+            <picture className="lightbox-art__overlay" aria-hidden="true">
+              <source
+                media="(max-width: 600px)"
+                srcSet="/assets/frames/black_frame_mobile_190x260.png"
+              />
+              <img src="/assets/frames/black_frame_desktop_240x320.png" alt="" />
+            </picture>
+          )}
         </div>
         <button className="lightbox-arrow right" onClick={() => move(1)} aria-label="Next artwork">
           <img src={`${ICONS}/7bb43.svg`} alt="Next" style={{ transform: "rotate(180deg)" }} />
@@ -736,7 +811,26 @@ function Gallery({
                 key={`${item.image}-${index}`}
                 onClick={() => setSelected(index)}
               >
-                <img src={`${PAINTINGS}/${item.image}`} alt={`${item.title} artwork`} />
+                <div className="gallery-frame__art">
+                  <img src={`${PAINTINGS}/${item.image}`} alt={`${item.title} artwork`} />
+                </div>
+                {isLandscape ? (
+                  <picture className="gallery-frame__overlay" aria-hidden="true">
+                    <source
+                      media="(max-width: 600px)"
+                      srcSet="/assets/frames/black_frame_mobile_landscape_260x190.png"
+                    />
+                    <img src="/assets/frames/black_frame_desktop_landscape_320x240.png" alt="" />
+                  </picture>
+                ) : (
+                  <picture className="gallery-frame__overlay" aria-hidden="true">
+                    <source
+                      media="(max-width: 600px)"
+                      srcSet="/assets/frames/black_frame_mobile_190x260.png"
+                    />
+                    <img src="/assets/frames/black_frame_desktop_240x320.png" alt="" />
+                  </picture>
+                )}
               </button>
             );
           })}
@@ -749,6 +843,7 @@ function Gallery({
           index={selected}
           setIndex={setSelected}
           close={() => setSelected(null)}
+          navigate={navigate}
         />
       )}
     </>

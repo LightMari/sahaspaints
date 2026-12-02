@@ -1,6 +1,6 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useId, useRef, useState } from "react";
 
-type Page = "home" | "projects" | "water" | "artifact" | "about" | "contact";
+type Page = "home" | "projects" | "services" | "water" | "artifact" | "about" | "contact";
 
 const PAINTINGS = "/assets/paintings";
 const SLIDESHOW = "/assets/Slideshow";
@@ -40,7 +40,8 @@ export interface ArtItem {
   description?: string;
   medium?: string;
   size?: string;
-  orientation?: "portrait" | "landscape";
+  orientation?: "portrait" | "landscape" | "square";
+  rotateDeg?: number;
 }
 
 const birdArt = [
@@ -135,7 +136,7 @@ const waterArt: ArtItem[] = [
     description: "Warm ochre pigments with crisp branch textures.",
     medium: "Water Color Art",
     size: "24x24 IN | 60 x 60 CM",
-    orientation: "portrait",
+    orientation: "square",
   },
   {
     image: "fish.png",
@@ -153,7 +154,7 @@ const waterArt: ArtItem[] = [
     description: "Rich botanical depth framing an inquisitive avian subject.",
     medium: "Water Color Art",
     size: "24x24 IN | 60 x 60 CM",
-    orientation: "portrait",
+    orientation: "square",
   },
   {
     image: "bird6.jpeg",
@@ -216,7 +217,8 @@ const waterArt: ArtItem[] = [
     description: "Typically made of clear glass to protect the wine.",
     medium: "Water Color Art",
     size: "24x36 IN | 21 x 29.7 CM",
-    orientation: "portrait",
+    orientation: "landscape",
+    rotateDeg: -90,
   },
 ];
 
@@ -228,7 +230,7 @@ const artifactArtList: ArtItem[] = [
     description: "Artifact study exploring balance and minimal geometry.",
     medium: "Artifact Art",
     size: "18x24 IN | 45 x 60 CM",
-    orientation: "landscape",
+    orientation: "portrait",
   },
   {
     image: "52cdb.png",
@@ -256,6 +258,7 @@ const artifactArtList: ArtItem[] = [
     medium: "Artifact Art",
     size: "24x36 IN | 61 x 91 CM",
     orientation: "landscape",
+    rotateDeg: -90,
   },
   {
     image: "190eb.png",
@@ -264,7 +267,8 @@ const artifactArtList: ArtItem[] = [
     description: "Architectural curves and harmonious organic palette.",
     medium: "Artifact Art",
     size: "21x29.7 CM | A4",
-    orientation: "portrait",
+    orientation: "landscape",
+    rotateDeg: -90,
   },
   {
     image: "acf2b.png",
@@ -308,7 +312,7 @@ const collections = [
 function usePage() {
   const getPage = (): Page => {
     const value = window.location.hash.slice(1) as Page;
-    return ["home", "projects", "water", "artifact", "about", "contact"].includes(value)
+    return ["home", "projects", "services", "water", "artifact", "about", "contact"].includes(value)
       ? value
       : "home";
   };
@@ -408,6 +412,7 @@ function Header({
           <button onClick={() => handleNav("home")}>Home</button>
           <button onClick={() => handleNav("about")}>About</button>
           <button onClick={() => handleNav("projects")}>Projects</button>
+          <button onClick={() => handleNav("services")}>Services</button>
         </nav>
         <button className="contact-pill desktop-contact" onClick={() => handleNav("contact")}>
           Contact
@@ -431,6 +436,7 @@ function Header({
             <button onClick={() => handleNav("home")}>Home</button>
             <button onClick={() => handleNav("about")}>About</button>
             <button onClick={() => handleNav("projects")}>Projects</button>
+            <button onClick={() => handleNav("services")}>Services</button>
             <button className="mobile-contact-pill" onClick={() => handleNav("contact")}>
               Contact
             </button>
@@ -455,6 +461,7 @@ function Footer({ navigate }: { navigate: (page: Page) => void }) {
     <footer>
       <div className="footer-links">
         <button onClick={() => navigate("about")}>About me</button>
+        <button onClick={() => navigate("services")}>Services</button>
         <button onClick={() => navigate("contact")}>Commission Work</button>
         <button onClick={() => navigate("projects")}>Collections</button>
         <button onClick={() => navigate("contact")}>Contact</button>
@@ -659,15 +666,32 @@ function Lightbox({
   navigate: (page: Page) => void;
 }) {
   const [navMenuOpen, setNavMenuOpen] = useState(false);
+  const wallPatternId = useId();
   const item = items[index];
   const isLandscape = item.orientation === "landscape";
+  const isSquare = item.orientation === "square";
   const move = (by: number) => setIndex((index + by + items.length) % items.length);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "ArrowLeft") setIndex((index - 1 + items.length) % items.length);
+      if (event.key === "ArrowRight") setIndex((index + 1) % items.length);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [index, items.length, setIndex]);
 
   const handleNav = (target: Page) => {
     setNavMenuOpen(false);
     close();
     navigate(target);
   };
+
+  const frameSizeClass = isLandscape
+    ? "lightbox-art--wide"
+    : isSquare
+      ? "lightbox-art--square"
+      : "";
 
   return (
     <div
@@ -704,6 +728,7 @@ function Lightbox({
             <button onClick={() => handleNav("home")}>Home</button>
             <button onClick={() => handleNav("about")}>About</button>
             <button onClick={() => handleNav("projects")}>Projects</button>
+            <button onClick={() => handleNav("services")}>Services</button>
             <button className="mobile-contact-pill" onClick={() => handleNav("contact")}>
               Contact
             </button>
@@ -719,60 +744,124 @@ function Lightbox({
         />
       )}
 
-      <div className="lightbox-backdrop-space" onClick={close} aria-hidden="true" />
-
       <div className="lightbox-panel">
-        <button className="lightbox-close" onClick={close} aria-label="Close artwork details">
-          <img src={`${ICONS}/8e561.svg`} alt="Close" />
-        </button>
-        <button
-          className="lightbox-arrow left"
-          onClick={() => move(-1)}
-          aria-label="Previous artwork"
-        >
-          <img src={`${ICONS}/7bb43.svg`} alt="Previous" />
-        </button>
-        <div className={`lightbox-art ${isLandscape ? "lightbox-art--wide" : ""}`}>
-          <div className="lightbox-art__art">
-            <img src={`${PAINTINGS}/${item.image}`} alt={item.title} />
+        <div className="lightbox-stage">
+          <svg className="lightbox-wall-bg" aria-hidden="true">
+            <defs>
+              <pattern id={wallPatternId} width="1120" height="1668" patternUnits="userSpaceOnUse">
+                <image
+                  href="/assets/background/wall_texture.jpg"
+                  x="0"
+                  y="0"
+                  width="560"
+                  height="834"
+                  preserveAspectRatio="none"
+                />
+                <image
+                  href="/assets/background/wall_texture.jpg"
+                  x="0"
+                  y="0"
+                  width="560"
+                  height="834"
+                  preserveAspectRatio="none"
+                  transform="translate(1120, 0) scale(-1, 1)"
+                />
+                <image
+                  href="/assets/background/wall_texture.jpg"
+                  x="0"
+                  y="0"
+                  width="560"
+                  height="834"
+                  preserveAspectRatio="none"
+                  transform="translate(0, 1668) scale(1, -1)"
+                />
+                <image
+                  href="/assets/background/wall_texture.jpg"
+                  x="0"
+                  y="0"
+                  width="560"
+                  height="834"
+                  preserveAspectRatio="none"
+                  transform="translate(1120, 1668) scale(-1, -1)"
+                />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill={`url(#${wallPatternId})`} />
+          </svg>
+
+          <button className="lightbox-close" onClick={close} aria-label="Close artwork details">
+            <img src={`${ICONS}/8e561.svg`} alt="Close" />
+          </button>
+
+          <button
+            className="lightbox-arrow left"
+            onClick={() => move(-1)}
+            aria-label="Previous artwork"
+          >
+            <img src={`${ICONS}/7bb43.svg`} alt="Previous" />
+          </button>
+
+          <div className={`lightbox-art ${frameSizeClass}`}>
+            <div
+              className={`lightbox-art__art ${item.rotateDeg ? "lightbox-art__art--rotated" : ""}`}
+            >
+              <img src={`${PAINTINGS}/${item.image}`} alt={item.title} />
+            </div>
           </div>
-          {isLandscape ? (
-            <picture className="lightbox-art__overlay" aria-hidden="true">
-              <source
-                media="(max-width: 600px)"
-                srcSet="/assets/frames/black_frame_mobile_landscape_260x190.png"
-              />
-              <img src="/assets/frames/black_frame_desktop_landscape_320x240.png" alt="" />
-            </picture>
-          ) : (
-            <picture className="lightbox-art__overlay" aria-hidden="true">
-              <source
-                media="(max-width: 600px)"
-                srcSet="/assets/frames/black_frame_mobile_190x260.png"
-              />
-              <img src="/assets/frames/black_frame_desktop_240x320.png" alt="" />
-            </picture>
-          )}
+
+          <button
+            className="lightbox-arrow right"
+            onClick={() => move(1)}
+            aria-label="Next artwork"
+          >
+            <img src={`${ICONS}/7bb43.svg`} alt="Next" style={{ transform: "rotate(180deg)" }} />
+          </button>
         </div>
-        <button className="lightbox-arrow right" onClick={() => move(1)} aria-label="Next artwork">
-          <img src={`${ICONS}/7bb43.svg`} alt="Next" style={{ transform: "rotate(180deg)" }} />
-        </button>
+
         <div className="art-details">
-          <h2>{item.title}</h2>
-          <strong>₹{item.price}</strong>
+          <div className="art-details-header">
+            <h2>{item.title}</h2>
+            <strong>₹{item.price}</strong>
+          </div>
           <ul>
             <li>{item.description || "Typically made of clear glass to protect the wine."}</li>
-            <li>{item.medium || "Water Color Art."}</li>
+            <li>{item.medium || "Water Color Art"}</li>
             <li>
               <b>{item.size || "24x36 IN | 21 x 29.7 CM"}</b>
             </li>
           </ul>
         </div>
       </div>
-
-      <div className="lightbox-backdrop-space" onClick={close} aria-hidden="true" />
     </div>
   );
+}
+
+function useShelfColumns() {
+  const getColumns = () => {
+    if (typeof window === "undefined") return 3;
+    if (window.innerWidth <= 600) return 1;
+    if (window.innerWidth <= 960) return 2;
+    return 3;
+  };
+  const [columns, setColumns] = useState(getColumns);
+
+  useEffect(() => {
+    const onResize = () => setColumns(getColumns());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  return columns;
+}
+
+function getShelfFrameVariant(item: ArtItem, rowIndex: number, colIndex: number, perShelf: number) {
+  if (item.orientation === "landscape") return "wide";
+  if (item.orientation === "square") return "square";
+  if (perShelf === 1) return "tall";
+  if (perShelf === 2) return colIndex === 0 ? "tall" : "medium";
+  if (colIndex === 0) return "tall";
+  if (colIndex === 1) return rowIndex % 3 === 2 ? "tall" : "medium";
+  return "compact";
 }
 
 function Gallery({
@@ -785,6 +874,8 @@ function Gallery({
   const isWater = kind === "water";
   const items = isWater ? waterArt : artifactArtList;
   const [selected, setSelected] = useState<number | null>(null);
+  const perShelf = useShelfColumns();
+  const wallPatternId = useId();
 
   useEffect(() => {
     if (selected === null) return;
@@ -797,43 +888,91 @@ function Gallery({
     };
   }, [selected]);
 
+  const shelves: { item: ArtItem; index: number }[][] = [];
+  for (let i = 0; i < items.length; i += perShelf) {
+    shelves.push(items.slice(i, i + perShelf).map((item, offset) => ({ item, index: i + offset })));
+  }
+
   return (
     <>
       <Header navigate={navigate} />
-      <main className="dot-field gallery">
-        <h1>{isWater ? "Water Color Paint" : "Artifact Artworks"}</h1>
-        <div className={`gallery-grid ${isWater ? "" : "artifact-grid"}`}>
-          {items.map((item, index) => {
-            const isLandscape = item.orientation === "landscape";
-            return (
-              <button
-                className={`gallery-frame ${isLandscape ? "gallery-frame--wide" : ""}`}
-                key={`${item.image}-${index}`}
-                onClick={() => setSelected(index)}
+      <main className="gallery-wall">
+        <svg className="gallery-wall__bg" aria-hidden="true">
+          <defs>
+            <pattern id={wallPatternId} width="1120" height="1668" patternUnits="userSpaceOnUse">
+              <image
+                href="/assets/background/wall_texture.jpg"
+                x="0"
+                y="0"
+                width="560"
+                height="834"
+                preserveAspectRatio="none"
+              />
+              <image
+                href="/assets/background/wall_texture.jpg"
+                x="0"
+                y="0"
+                width="560"
+                height="834"
+                preserveAspectRatio="none"
+                transform="translate(1120, 0) scale(-1, 1)"
+              />
+              <image
+                href="/assets/background/wall_texture.jpg"
+                x="0"
+                y="0"
+                width="560"
+                height="834"
+                preserveAspectRatio="none"
+                transform="translate(0, 1668) scale(1, -1)"
+              />
+              <image
+                href="/assets/background/wall_texture.jpg"
+                x="0"
+                y="0"
+                width="560"
+                height="834"
+                preserveAspectRatio="none"
+                transform="translate(1120, 1668) scale(-1, -1)"
+              />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill={`url(#${wallPatternId})`} />
+        </svg>
+        <h1 className="sr-only">{isWater ? "Water Color Paint" : "Artifact Artworks"}</h1>
+        <div className="gallery-shelves">
+          {shelves.map((shelfItems, rowIndex) => (
+            <section className="shelf-row" key={`shelf-${perShelf}-${rowIndex}`}>
+              <div
+                className="shelf-frames"
+                style={{ gridTemplateColumns: `repeat(${perShelf}, minmax(0, 1fr))` }}
               >
-                <div className="gallery-frame__art">
-                  <img src={`${PAINTINGS}/${item.image}`} alt={`${item.title} artwork`} />
-                </div>
-                {isLandscape ? (
-                  <picture className="gallery-frame__overlay" aria-hidden="true">
-                    <source
-                      media="(max-width: 600px)"
-                      srcSet="/assets/frames/black_frame_mobile_landscape_260x190.png"
-                    />
-                    <img src="/assets/frames/black_frame_desktop_landscape_320x240.png" alt="" />
-                  </picture>
-                ) : (
-                  <picture className="gallery-frame__overlay" aria-hidden="true">
-                    <source
-                      media="(max-width: 600px)"
-                      srcSet="/assets/frames/black_frame_mobile_190x260.png"
-                    />
-                    <img src="/assets/frames/black_frame_desktop_240x320.png" alt="" />
-                  </picture>
-                )}
-              </button>
-            );
-          })}
+                {shelfItems.map(({ item, index }, colIndex) => {
+                  const variant = getShelfFrameVariant(item, rowIndex, colIndex, perShelf);
+                  return (
+                    <button
+                      type="button"
+                      className={`shelf-frame shelf-frame--${variant}`}
+                      key={`${item.image}-${index}`}
+                      onClick={() => setSelected(index)}
+                      aria-label={`View ${item.title}`}
+                    >
+                      <span
+                        className={`shelf-frame__art ${
+                          item.rotateDeg ? "shelf-frame__art--rotated" : ""
+                        }`}
+                      >
+                        <img src={`${PAINTINGS}/${item.image}`} alt={`${item.title} artwork`} />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="shelf-plank-wrap" aria-hidden="true">
+                <img src="/assets/frames/wooden_shelf.png" alt="" className="shelf-plank" />
+              </div>
+            </section>
+          ))}
         </div>
       </main>
       <Footer navigate={navigate} />
@@ -850,24 +989,54 @@ function Gallery({
   );
 }
 
-const bio =
-  "Ideas become stronger when they’re shared. Discover the people and perspectives behind our practice. Sahasradhara paints evocative watercolor landscapes, architectural studies, and organic forms capturing light, texture, and silence across nature and imagination.";
+const aboutBioParagraphs = [
+  "A watercolor artist based in Chennai. SahasPaints is where I share my original paintings and take commissions. I started painting as a child, copying birds from books. Watercolor became my main medium because it's unpredictable and I like how the color settles on the paper. Most of my work is birds, animals and objects: teapots, bottles, tools, old manuscripts. I like paintings that show the texture and age of things, so I spend a lot of time on light, shadow and detail.",
+  "Each painting is made by hand on real watercolor paper. You can buy an original piece, or ask me to paint something personal for you.",
+];
 
 function About({ navigate }: { navigate: (page: Page) => void }) {
   return (
-    <>
+    <div className="about-page-wrapper">
       <Header navigate={navigate} />
-      <main className="coast-page about-page">
-        <section className="about-card">
-          <img className="portrait" src="/assets/dcaf7.png" alt="Sahasradhara" />
-          <h1>I’m Sahasradhara</h1>
-          <p>{bio}</p>
-          <h2>My Journey</h2>
-          <p>{bio}</p>
+      <main className="about-desk">
+        <img
+          src="/assets/background/white_sheet.png"
+          alt=""
+          aria-hidden="true"
+          className="about-white-sheet"
+        />
+        <section className="about-sheet" aria-labelledby="about-heading">
+          <img
+            src="/assets/background/brownSheet.png"
+            alt=""
+            aria-hidden="true"
+            className="about-brown-sheet"
+          />
+          <div className="about-sheet-content">
+            <h1 id="about-heading" className="about-heading">
+              ABOUT THE ARTIST
+            </h1>
+            <div className="about-image-wrapper">
+              <img src="/assets/artist_pic.png" alt="Sahasradhara" className="about-artist-img" />
+            </div>
+            <h2 className="about-artist-name">I’M SAHASRADHARA</h2>
+            <div className="about-bio">
+              {aboutBioParagraphs.map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
+            </div>
+          </div>
         </section>
+        <img
+          src="/assets/background/origami_turtle.png"
+          alt=""
+          aria-hidden="true"
+          className="about-turtle"
+        />
+        <img src="/assets/background/clock.png" alt="" aria-hidden="true" className="about-clock" />
       </main>
       <Footer navigate={navigate} />
-    </>
+    </div>
   );
 }
 
@@ -878,48 +1047,267 @@ function Contact({ navigate }: { navigate: (page: Page) => void }) {
     setSent(true);
   };
   return (
-    <>
+    <div className="contact-page-wrapper">
       <Header navigate={navigate} />
-      <main className="coast-page contact-page">
-        <h1>Contact Us</h1>
-        <p className="contact-intro">
-          Want to make your <b>imagination</b> alive ?
-        </p>
-        <form className="contact-form" onSubmit={submit}>
-          {sent ? (
-            <div className="sent-state">
-              <img src="/assets/dcaf7.png" alt="Sahasradhara" />
-              <h2>Message sent</h2>
-              <p>Thank you. I’ll be in touch soon.</p>
-            </div>
-          ) : (
-            <>
-              <label>
-                <span>Name</span>
-                <input name="name" required aria-label="Name" />
-              </label>
-              <label>
-                <span>Email</span>
-                <input type="email" name="email" required aria-label="Email" />
-              </label>
-              <label className="message-field">
-                <span>Message</span>
-                <textarea name="message" required aria-label="Message" />
-              </label>
-              <div className="form-actions">
-                <button className="dark-pill" type="submit">
-                  Send Message
-                </button>
-                <button className="reset-button" type="reset" aria-label="Reset form">
-                  <img src={`${ICONS}/47301.svg`} alt="Reset" />
-                </button>
+      <main className="contact-desk">
+        <img
+          src="/assets/background/white_sheet.png"
+          alt=""
+          aria-hidden="true"
+          className="contact-white-sheet"
+        />
+        <section className="contact-sheet">
+          <img
+            src="/assets/background/brownSheet.png"
+            alt=""
+            aria-hidden="true"
+            className="contact-brown-sheet"
+          />
+          <div className="contact-sheet-content">
+            <h1 className="contact-heading">CONTACT US</h1>
+            <div className="contact-content-grid">
+              <div className="contact-left-col">
+                <h2 className="contact-tagline">
+                  <span className="contact-tagline-line">LET’S BE IN</span>
+                  <span className="contact-tagline-line">TOUCH</span>
+                </h2>
               </div>
-            </>
-          )}
-        </form>
+              <div className="contact-right-col">
+                {sent ? (
+                  <div className="contact-sent-state">
+                    <h2>MESSAGE SENT</h2>
+                    <p>Thank you. I’ll be in touch soon.</p>
+                    <button
+                      type="button"
+                      className="contact-submit-btn contact-sent-back-btn"
+                      onClick={() => setSent(false)}
+                    >
+                      SEND ANOTHER MESSAGE
+                    </button>
+                  </div>
+                ) : (
+                  <form className="contact-form" onSubmit={submit}>
+                    <div className="contact-field-group">
+                      <label htmlFor="contact-name" className="contact-label">
+                        NAME
+                      </label>
+                      <input
+                        id="contact-name"
+                        name="name"
+                        type="text"
+                        required
+                        aria-label="Name"
+                        className="contact-input"
+                      />
+                    </div>
+                    <div className="contact-field-group">
+                      <label htmlFor="contact-email" className="contact-label">
+                        EMAIL
+                      </label>
+                      <input
+                        id="contact-email"
+                        name="email"
+                        type="email"
+                        required
+                        aria-label="Email"
+                        className="contact-input"
+                      />
+                    </div>
+                    <div className="contact-field-group message-group">
+                      <label htmlFor="contact-message" className="contact-label">
+                        MESSAGE
+                      </label>
+                      <textarea
+                        id="contact-message"
+                        name="message"
+                        required
+                        rows={4}
+                        aria-label="Message"
+                        className="contact-textarea"
+                      />
+                    </div>
+                    <button className="contact-submit-btn" type="submit">
+                      SEND MESSAGE
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+        <img
+          src="/assets/background/minecraft_table_mat.png"
+          alt=""
+          aria-hidden="true"
+          className="contact-mat"
+        />
       </main>
       <Footer navigate={navigate} />
-    </>
+    </div>
+  );
+}
+
+const serviceItems = [
+  {
+    icon: "Birds.png",
+    title: "BIRDS",
+    subtitle: "•WALL ART, BIRD LOVERS, GIFTS.",
+    description:
+      "REALISTIC WATERCOLOR PAINTINGS OF BIRDS, FROM COMMON GARDEN BIRDS TO RARE SPECIES. I WORK FROM REFERENCE PHOTOS AND CLOSE OBSERVATION TO GET THE FEATHERS, COLORS AND POSTURE RIGHT",
+  },
+  {
+    icon: "Animal_icon.png",
+    title: "ANIMALS",
+    subtitle: "•PET PORTRAITS , MEMORIAL PIECES, GIFTS",
+    description:
+      "PORTRAITS OF PETS AND ANIMALS, PAINTED TO CAPTURE THEIR EXPRESSION AND PERSONALITY. SEND ME A CLEAR, WELL-LIT PHOTO AND I'LL PAINT FROM IT.",
+  },
+  {
+    icon: "objects.png",
+    title: "OBJECTS",
+    subtitle: "•HOME DECOR ,COLLECTORS, HEIRLOOM OBJECTS",
+    description:
+      "STILL LIFE AND ARTIFACT STUDIES: TEAPOTS, BOTTLES, FRUIT, TOOLS, MANUSCRIPTS AND WORN OBJECTS. I PAY ATTENTION TO TEXTURE, LIGHT AND SHADOW SO EACH PIECE LOOKS REAL.",
+  },
+  {
+    icon: "custom_icon.png",
+    title: "CUSTOM",
+    subtitle: "•PERSONAL GIFTS ,SPECIAL OCCASIONS",
+    description:
+      "HAVE SOMETHING ELSE IN MIND? A PLACE, A FAMILY KEEPSAKE OR A SCENE FROM A PHOTO CAN ALL BECOME A PAINTING. TELL ME YOUR IDEA AND I'LL LET YOU KNOW IF IT'S A GOOD FIT.",
+  },
+];
+
+const processSteps = [
+  {
+    number: "1",
+    title: "ENQUIRE",
+    description:
+      "TELL ME WHAT YOU'D LIKE PAINTED. SEND A REFERENCE PHOTO, THE SIZE YOU WANT AND YOUR DEADLINE. I'LL REPLY WITH WHETHER I CAN TAKE IT, THE PRICE AND THE TIME IT WILL NEED.",
+  },
+  {
+    number: "2",
+    title: "SKETCH",
+    description:
+      "BEFORE I USE ANY PAINT, I SEND YOU A PENCIL SKETCH. YOU CAN CHECK THE COMPOSITION AND ASK FOR SMALL CHANGES AT THIS STAGE.",
+  },
+  {
+    number: "3",
+    title: "PAINTING",
+    description:
+      "ONCE YOU APPROVE THE SKETCH AND PAY THE ADVANCE, I START PAINTING IN WATERCOLOR. I SHARE PROGRESS PHOTOS ALONG THE WAY, SO YOU CAN SEE IT COME TOGETHER.",
+  },
+  {
+    number: "4",
+    title: "DELIVERY",
+    description:
+      "WHEN THE PAINTING IS DRY AND FINISHED, I PACK IT CAREFULLY AND SHIP IT TO YOU. I'LL SEND YOU THE TRACKING DETAILS.",
+  },
+];
+
+function Services({ navigate }: { navigate: (page: Page) => void }) {
+  return (
+    <div className="services-page-wrapper">
+      <Header navigate={navigate} />
+      <main className="services-desk">
+        <div className="services-sheet-group">
+          <img
+            src="/assets/background/white_sheet.png"
+            alt=""
+            aria-hidden="true"
+            className="services-white-sheet"
+          />
+          <section className="services-sheet" aria-labelledby="services-heading">
+            <img
+              src="/assets/background/brownSheet.png"
+              alt=""
+              aria-hidden="true"
+              className="services-brown-sheet"
+            />
+            <div className="services-sheet-content">
+              <h1 id="services-heading" className="services-heading">
+                SERVICES
+              </h1>
+              <p className="services-intro">
+                EVERY PAINTING IS MADE BY HAND IN WATERCOLOR. CHOOSE A KIND OF PAINTING BELOW, OR
+                TELL ME YOUR OWN IDEA.
+              </p>
+              <div className="services-grid">
+                {serviceItems.map((service) => (
+                  <article className="service-card" key={service.title}>
+                    <div className="service-card-head">
+                      <img
+                        src={`${ICONS}/${service.icon}`}
+                        alt=""
+                        aria-hidden="true"
+                        className="service-card-icon"
+                      />
+                      <h2 className="service-card-title">{service.title}</h2>
+                    </div>
+                    <p className="service-card-subtitle">{service.subtitle}</p>
+                    <p className="service-card-desc">{service.description}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div className="services-sheet-group services-sheet-group--process">
+          <img
+            src="/assets/background/white_sheet.png"
+            alt=""
+            aria-hidden="true"
+            className="services-white-sheet"
+          />
+          <section className="services-sheet" aria-labelledby="process-heading">
+            <img
+              src="/assets/background/brownSheet.png"
+              alt=""
+              aria-hidden="true"
+              className="services-brown-sheet"
+            />
+            <div className="services-sheet-content services-sheet-content--process">
+              <h2 id="process-heading" className="services-heading">
+                PROCESS
+              </h2>
+              <ol className="process-list">
+                {processSteps.map((step) => (
+                  <li className="process-step" key={step.number}>
+                    <div className="process-badge" aria-hidden="true">
+                      <img src={`${ICONS}/process_icon.png`} alt="" />
+                      <span>{step.number}</span>
+                    </div>
+                    <div className="process-step-body">
+                      <h3 className="process-step-title">{step.title}</h3>
+                      <p className="process-step-desc">{step.description}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+
+          <button
+            type="button"
+            className="services-sticky-note"
+            onClick={() => navigate("contact")}
+            aria-label="Have an idea? Send it over and we'll start with a sketch — Go to Contact"
+          >
+            <img
+              src="/assets/background/compounents/blue_stickly_note.png"
+              alt=""
+              aria-hidden="true"
+              className="services-sticky-img"
+            />
+            <span className="services-sticky-text">
+              Have an idea? Send it over and we’ll start with a sketch
+            </span>
+          </button>
+        </div>
+      </main>
+      <Footer navigate={navigate} />
+    </div>
   );
 }
 
@@ -930,6 +1318,8 @@ export default function App() {
     switch (page) {
       case "projects":
         return <Projects navigate={navigate} />;
+      case "services":
+        return <Services navigate={navigate} />;
       case "water":
         return <Gallery navigate={navigate} kind="water" />;
       case "artifact":
